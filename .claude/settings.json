@@ -8,5 +8,8 @@
       "Bash(make test)",
       "Bash(make audit)"
     ]
+  },
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
   }
 }
