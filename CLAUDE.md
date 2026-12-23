@@ -63,3 +63,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+## 5. Verification
+
+After changes, verify before declaring done:
+- `make test` (whole suite) and `make lint`
+- UI changes: load the page in a browser and check it visually
+- Do not open a PR until both pass
