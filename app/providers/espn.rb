@@ -30,7 +30,11 @@ require_relative '../logger'
 # to justify the $9/mo Patreon key.
 module Providers
   module ESPN
-    BASE = 'https://site.api.espn.com/apis/site/v2/sports'.freeze
+    # site.web.api.espn.com, not site.api.espn.com: the latter returns 403
+    # to the production Droplet's datacenter IP (schedules + scoreboards
+    # silently stopped syncing); the site.web host serves the same
+    # payloads and is not blocked.
+    BASE = 'https://site.web.api.espn.com/apis/site/v2/sports'.freeze
 
     # ESPN status code → our normalized status. The full ESPN set
     # has more codes (e.g. STATUS_DELAYED, STATUS_FORFEIT) but they
@@ -61,6 +65,13 @@ module Providers
 
     module_function
 
+    # Non-200 used to return [] silently, so a blocked host looked like
+    # "no games" and the sync job reported success. Log it loudly.
+    def http_failure(event, url, response)
+      AppLogger.warn(event, status: :http_error, code: response.code.to_s, url: url)
+      []
+    end
+
     # Per-team season schedule. Works for NFL, NBA, MLS. Rugby
     # 500s on this endpoint — use league_scoreboard there.
     #
@@ -72,7 +83,7 @@ module Providers
       url = "#{BASE}/#{sport_path}/teams/#{team_external_id}/schedule"
       AppLogger.debug('espn_team_schedule_start', sport_path: sport_path, team: team_external_id)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_team_schedule', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       events = Array(data['events'])
@@ -98,7 +109,7 @@ module Providers
       url += "?dates=#{dates}" if dates
       AppLogger.debug('espn_league_scoreboard_start', sport_path: sport_path, dates: dates)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_league_scoreboard', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       events = Array(data['events'])
@@ -217,7 +228,7 @@ module Providers
       url = "#{STANDINGS_BASE}/#{sport_path}/standings"
       AppLogger.debug('espn_standings_start', sport_path: sport_path)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_standings', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       groups = walk_standings_tree(data)
@@ -283,7 +294,7 @@ module Providers
       url += "?dates=#{dates}" if dates
       AppLogger.debug('espn_tennis_scoreboard_start', tour: tour, dates: dates)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_tennis_scoreboard', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       events = Array(data['events'])
@@ -372,7 +383,7 @@ module Providers
       url = "#{BASE}/tennis/#{tour}/rankings"
       AppLogger.debug('espn_tennis_rankings_start', tour: tour)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_tennis_rankings', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       ranks = data.dig('rankings', 0, 'ranks') || []
@@ -466,7 +477,7 @@ module Providers
       url = "#{BASE}/#{sport_path}/teams"
       AppLogger.debug('espn_teams_for_league_start', sport_path: sport_path)
       response = (http_get || method(:default_http_get)).call(url)
-      return [] unless response.code.to_s == '200'
+      return http_failure('espn_teams_for_league', url, response) unless response.code.to_s == '200'
 
       data = JSON.parse(response.body)
       # ESPN nests: sports[0].leagues[0].teams[].team. Pull the
