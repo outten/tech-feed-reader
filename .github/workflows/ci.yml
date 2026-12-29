@@ -40,11 +40,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # Reads .ruby-version. bundler-cache: true caches the gem bundle keyed on
-      # Gemfile.lock so warm runs are fast.
+      # '3.4' = latest 3.4.x. Not .ruby-version: ubuntu-26.04 runners only build
+      # the latest patch of each series, so an exact pin (3.4.1) 404s.
+      # bundler-cache: true caches the gem bundle keyed on Gemfile.lock.
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
+          ruby-version: '3.4'
           bundler-cache: true
 
       # The full RSpec suite loads every app/*.rb at boot, which catches Ruby

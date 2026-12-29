@@ -49,6 +49,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
+          ruby-version: '3.4'  # latest 3.4.x; exact pins 404 on ubuntu-26.04
           bundler-cache: true
 
       - name: Ruby syntax check (scripts)
