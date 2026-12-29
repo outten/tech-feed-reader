@@ -5,7 +5,7 @@
 # Schedule overview:
 #   - refresh_all_feeds — hourly fan-out (mirrors the /refresh/all
 #     button). Each tick enqueues one FeedRefreshWorker per feed.
-#   - sports_sync       — nightly sweep of match schedules + league
+#   - sports_sync       — daily sweep of match schedules + league
 #     standings + ATP/WTA rankings. 04:00 UTC keeps the Droplet quiet
 #     during US prime-time games and finalises overnight scores.
 
@@ -16,10 +16,10 @@ refresh_all_feeds:
   description: "Hourly: enqueue FeedRefreshWorker for every subscribed feed."
 
 sports_sync:
-  cron: "30 * * * *"
+  cron: "0 4 * * *"
   class: "SportsSyncWorker"
   queue: default
-  description: "Hourly :30 UTC: ESPN match schedules + league standings + tennis rankings. Offset from feeds cron (:00) to spread load."
+  description: "Daily 04:00 UTC: ESPN match schedules + league standings + tennis rankings."
 
 generate_sudoku:
   cron: "0 1 * * *"
@@ -40,16 +40,16 @@ fix_article_links:
   description: "Daily 04:45 UTC: re-scrub any article content_html flagged content_scrubbed = FALSE. Steady-state no-op; safety net for imports that bypass Sanitizer's base_url path."
 
 prune_articles:
-  cron: "0 5 * * *"
+  cron: "0 */6 * * *"
   class: "PruneArticlesWorker"
   queue: default
-  description: "Daily 05:00 UTC: delete non-bookmarked articles older than RETENTION_DAYS (default 30), read or unread. Bookmarked articles are never deleted — see openspec/changes/wire-production-article-retention."
+  description: "Every 6 hours: delete non-bookmarked articles older than RETENTION_DAYS (default 30), read or unread. Bookmarked articles are never deleted — see openspec/changes/wire-production-article-retention."
 
 stock_sync:
-  cron: "*/15 * * * *"
+  cron: "0 */2 * * *"
   class: "StockSyncWorker"
   queue: default
-  description: "Every 15 min: refresh cached stock quotes for all followed symbols via Finnhub API."
+  description: "Every 2 hours: refresh cached stock quotes for all followed symbols via Finnhub API."
 
 index_sync:
   cron: "5 * * * *"
