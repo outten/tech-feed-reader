@@ -50,7 +50,7 @@ RSpec.describe 'Sports team management (STUFF #45)' do
       seen = nil
       stub = ->(url) { seen = url; make_response(200, nfl_body) }
       teams = Providers::ESPN.teams_for_league(sport_path: 'football/nfl', http_get: stub)
-      expect(seen).to eq('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams')
+      expect(seen).to eq('https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/teams')
       expect(teams.length).to eq(2)
       expect(teams.first).to include(
         external_id: '21',

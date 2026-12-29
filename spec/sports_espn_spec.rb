@@ -121,9 +121,15 @@ RSpec.describe Providers::ESPN do
       result = Providers::ESPN.team_schedule(
         sport_path: 'football/nfl', team_external_id: '21', http_get: stub
       )
-      expect(seen_url).to eq('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/21/schedule')
+      expect(seen_url).to eq('https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/teams/21/schedule')
       expect(result.length).to eq(1)
       expect(result.first.external_id).to eq('evt-1')
+    end
+
+    it 'logs a warning with the status code on a non-200 response' do
+      stub = ->(_url) { make_response(403, '') }
+      expect(AppLogger).to receive(:warn).with('espn_team_schedule', hash_including(status: :http_error, code: '403'))
+      expect(Providers::ESPN.team_schedule(sport_path: 'football/nfl', team_external_id: '21', http_get: stub)).to eq([])
     end
 
     it 'returns [] (logged) on a non-200 response' do
@@ -162,7 +168,7 @@ RSpec.describe Providers::ESPN do
       seen_url = nil
       stub = ->(url) { seen_url = url; make_response(200, fake_body) }
       Providers::ESPN.league_scoreboard(sport_path: 'rugby/164205', http_get: stub)
-      expect(seen_url).to eq('https://site.api.espn.com/apis/site/v2/sports/rugby/164205/scoreboard')
+      expect(seen_url).to eq('https://site.web.api.espn.com/apis/site/v2/sports/rugby/164205/scoreboard')
     end
 
     it 'appends ?dates= when dates is given' do
